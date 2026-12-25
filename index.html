@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevTest Pro - Interactive Coding Quiz & Assessment Portal</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            darkbg: '#0f172a',
+            darkcard: '#1e293b',
+            darkborder: '#334155'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CodeMirror CSS & JS for Code Editor -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clike/clike.min.js"></script>
+
+  <!-- Chart.js for Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .code-font {
+      font-family: 'Fira Code', monospace;
+    }
+    .CodeMirror {
+      height: 220px;
+      border-radius: 0.5rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 14px;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-800/90 backdrop-blur border-b border-slate-700 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('student-dashboard')">
+        <div class="bg-brand-600 text-white p-2 rounded-lg shadow-lg shadow-brand-600/30">
+          <i class="fa-solid fa-code text-xl"></i>
+        </div>
+        <div>
+          <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-brand-500 to-emerald-400 bg-clip-text text-transparent">DevTest Pro</span>
+          <span class="text-xs text-slate-400 block -mt-1 font-mono">BCA V-Sem Assessment Portal</span>
+        </div>
+      </div>
+
+      <!-- Navigation Control Tools -->
+      <div class="flex items-center gap-4">
+        <!-- Mode Toggler (Student vs Admin) -->
+        <div class="bg-slate-900 p-1 rounded-xl border border-slate-700 flex items-center text-sm">
+          <button id="btn-mode-student" onclick="setRole('student')" class="px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-2 bg-brand-600 text-white shadow">
+            <i class="fa-solid fa-user-graduate"></i> <span class="hidden sm:inline">Student</span>
+          </button>
+          <button id="btn-mode-admin" onclick="setRole('admin')" class="px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2">
+            <i class="fa-solid fa-user-gear"></i> <span class="hidden sm:inline">Admin</span>
+          </button>
+        </div>
+
+        <!-- Proctored Alert Badge (Active only in test) -->
+        <div id="proctor-status" class="hidden items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-mono">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Proctored Live
+        </div>
+
+        <!-- Quick Reset Data -->
+        <button onclick="confirmResetData()" title="Reset All Local Storage Data" class="text-slate-400 hover:text-rose-400 text-sm p-2 rounded-lg hover:bg-slate-700/50 transition">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+    <!-- ==================== VIEW 1: STUDENT DASHBOARD ==================== -->
+    <section id="view-student-dashboard" class="space-y-8">
+      <!-- Welcome Banner -->
+      <div class="bg-gradient-to-r from-slate-800 via-slate-800 to-brand-900/40 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-xl relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span class="px-3 py-1 bg-brand-500/20 text-brand-400 border border-brand-500/30 rounded-full text-xs font-semibold uppercase tracking-wider">Semester V Practice Hub</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Ready to test your technical skills?</h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-2">Take live proctored assessments across Core Python, Data Structures, Web Development, and SQL. Code directly in the built-in IDE!</p>
+        </div>
+        <i class="fa-solid fa-laptop-code absolute right-6 bottom-4 text-9xl text-slate-700/20 pointer-events-none hidden md:block"></i>
+      </div>
+
+      <!-- Category Filter & Search -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-brand-500"></i> Available Quiz Modules
+        </h2>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <select id="category-filter" onchange="renderQuizzes()" class="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 outline-none focus:border-brand-500 w-full sm:w-auto">
+            <option value="ALL">All Categories</option>
+            <option value="Python">Python</option>
+            <option value="Data Structures">Data Structures</option>
+            <option value="Web Development">Web Development</option>
+            <option value="SQL">SQL</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quiz Cards Grid -->
+      <div id="quiz-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Recent Attempt History -->
+      <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-lg">
+        <h3 class="text-lg font-bold text-white mb-4 flex items-center justify-between">
+          <span><i class="fa-solid fa-clock-rotate-left text-brand-500 mr-2"></i> Your Recent Test History</span>
+          <span id="total-attempts-badge" class="text-xs bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full">0 Attempts</span>
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-900/60 text-slate-400 uppercase text-xs">
+              <tr>
+                <th class="p-3 rounded-l-lg">Quiz Title</th>
+                <th class="p-3">Category</th>
+                <th class="p-3">Score</th>
+                <th class="p-3">Accuracy</th>
+                <th class="p-3">Date</th>
+                <th class="p-3 rounded-r-lg text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="student-history-tbody" class="divide-y divide-slate-700/50">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: QUIZ TAKING INTERFACE ==================== -->
+    <section id="view-quiz-taking" class="hidden space-y-6">
+      <!-- Quiz Header / Top Control Bar -->
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4 sticky top-20 z-30 shadow-2xl">
+        <div>
+          <span id="quiz-active-category" class="text-xs font-semibold uppercase px-2.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">Category</span>
+          <h2 id="quiz-active-title" class="text-xl font-bold text-white mt-1">Quiz Title</h2>
+        </div>
+
+        <!-- Timer & Quick Submit Bar -->
+        <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+          <!-- Live Timer Display -->
+          <div class="flex items-center gap-3 bg-slate-900 px-4 py-2 rounded-xl border border-slate-700">
+            <i class="fa-solid fa-stopwatch text-amber-400 text-lg animate-pulse"></i>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Time Remaining</div>
+              <div id="quiz-timer" class="text-lg font-mono font-bold text-amber-400">00:00</div>
+            </div>
+          </div>
+
+          <!-- Finish/Submit Button -->
+          <button onclick="submitQuizConfirm()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
+            <i class="fa-solid fa-paper-plane"></i> Submit Test
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden border border-slate-700">
+        <div id="quiz-progress-bar" class="bg-brand-500 h-full w-0 transition-all duration-300"></div>
+      </div>
+
+      <!-- Main Test Arena Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Question Details & Interaction (8 cols) -->
+        <div class="lg:col-span-8 space-y-6">
+          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl relative">
+            
+            <!-- Question Top Info -->
+            <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-4">
+              <span id="question-number-badge" class="font-bold text-slate-300 text-sm">Question 1 of 10</span>
+              <span id="question-type-badge" class="text-xs px-2.5 py-1 rounded bg-slate-700 text-slate-300 font-mono">Multiple Choice</span>
+            </div>
+
+            <!-- Question Text -->
+            <div id="question-text" class="text-base sm:text-lg font-medium text-slate-100 mb-6 leading-relaxed">
+              Loading question...
+            </div>
+
+            <!-- Optional Static Code Snippet Container -->
+            <div id="question-code-block" class="hidden mb-6 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 p-4">
+              <pre class="code-font text-xs sm:text-sm text-emerald-400 overflow-x-auto"><code id="question-code-content"></code></pre>
+            </div>
+
+            <!-- Interactive Options / Input Block -->
+            <div id="question-interactive-container" class="space-y-3">
+              <!-- Rendered Dynamically: MCQs or Live Code Editor -->
+            </div>
+
+            <!-- Bottom Question Controls -->
+            <div class="flex items-center justify-between border-t border-slate-700 pt-6 mt-6">
+              <button id="btn-mark-review" onclick="toggleMarkForReview()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium rounded-xl transition flex items-center gap-2">
+                <i class="fa-regular fa-bookmark"></i> <span id="mark-review-text">Mark for Review</span>
+              </button>
+
+              <div class="flex items-center gap-3">
+                <button id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
+                  <i class="fa-solid fa-arrow-left mr-1"></i> Prev
+                </button>
+                <button id="btn-next-q" onclick="navigateQuestion(1)" class="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-xl transition shadow">
+                  Next <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Column: Navigation Grid & Summary (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl sticky top-44">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Question Palette</h3>
+            
+            <!-- Grid Buttons -->
+            <div id="question-palette-grid" class="grid grid-cols-5 gap-2.5 mb-6">
+              <!-- Dynamically Generated -->
+            </div>
+
+            <!-- Legend Status -->
+            <div class="space-y-2 text-xs border-t border-slate-700 pt-4">
+              <div class="flex items-center justify-between text-slate-300">
+                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600"></span> Answered</span>
+                <span id="count-answered" class="font-bold">0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-300">
+                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Marked for Review</span>
+                <span id="count-review" class="font-bold">0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-300">
+                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-700"></span> Unanswered</span>
+                <span id="count-unanswered" class="font-bold">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SCORECARD & ANALYTICS ==================== -->
+    <section id="view-scorecard" class="hidden space-y-8">
+      <!-- Result Banner -->
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-2xl">
+        <div class="max-w-md mx-auto space-y-3">
+          <div id="score-icon-badge" class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-3xl text-emerald-400">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Assessment Complete!</h2>
+          <p id="score-summary-text" class="text-slate-300 text-sm">Great effort! Here is your detailed performance breakdown.</p>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-slate-700/80">
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <div class="text-xs text-slate-400 uppercase font-semibold">Total Score</div>
+            <div id="res-score-val" class="text-2xl sm:text-3xl font-black text-brand-400 mt-1">0 / 0</div>
+          </div>
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <div class="text-xs text-slate-400 uppercase font-semibold">Accuracy</div>
+            <div id="res-accuracy-val" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0%</div>
+          </div>
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <div class="text-xs text-slate-400 uppercase font-semibold">Time Spent</div>
+            <div id="res-time-val" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0m 0s</div>
+          </div>
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <div class="text-xs text-slate-400 uppercase font-semibold">Result Status</div>
+            <div id="res-status-val" class="text-2xl sm:text-3xl font-black text-blue-400 mt-1">Passed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts & Breakdown Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart Canvas (4 Cols) -->
+        <div class="lg:col-span-5 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-center">
+          <h3 class="text-base font-bold text-white mb-4">Response Distribution</h3>
+          <div class="w-full max-w-xs h-64">
+            <canvas id="score-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Question Review Accordion (7 Cols) -->
+        <div class="lg:col-span-7 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+          <h3 class="text-base font-bold text-white mb-4 flex items-center justify-between">
+            <span>Detailed Question Review</span>
+            <span class="text-xs text-slate-400">Click questions to view explanation</span>
+          </h3>
+          <div id="results-explanation-list" class="space-y-4 max-h-[450px] overflow-y-auto pr-2">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="flex justify-center gap-4">
+        <button onclick="switchTab('student-dashboard')" class="bg-brand-600 hover:bg-brand-500 text-white font-semibold px-6 py-3 rounded-xl shadow-lg transition flex items-center gap-2">
+          <i class="fa-solid fa-house"></i> Back to Dashboard
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ADMIN PORTAL ==================== -->
+    <section id="view-admin-dashboard" class="hidden space-y-8">
+      <!-- Admin Header -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-700 pb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-brand-500"></i> Admin Management Portal
+          </h1>
+          <p class="text-slate-400 text-sm mt-1">Manage assessment modules, construct custom coding challenges, and review global student attempts.</p>
+        </div>
+        <button onclick="openCreateQuestionModal()" class="bg-brand-600 hover:bg-brand-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow transition text-sm flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Add New Question
+        </button>
+      </div>
+
+      <!-- Admin Tabs Navigation -->
+      <div class="flex border-b border-slate-700 gap-6 text-sm font-medium">
+        <button onclick="switchAdminSubtab('questions')" id="subtab-btn-questions" class="pb-3 border-b-2 border-brand-500 text-brand-400">
+          Question Bank (<span id="admin-q-count">0</span>)
+        </button>
+        <button onclick="switchAdminSubtab('quizzes')" id="subtab-btn-quizzes" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          Quiz Configuration (<span id="admin-quiz-count">0</span>)
+        </button>
+        <button onclick="switchAdminSubtab('attempts')" id="subtab-btn-attempts" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+          All Student Attempts
+        </button>
+      </div>
+
+      <!-- SUBTAB 1: QUESTION BANK LIST -->
+      <div id="admin-subtab-questions" class="space-y-4">
+        <div id="admin-questions-list" class="space-y-3">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: QUIZ CONFIGURATION -->
+      <div id="admin-subtab-quizzes" class="hidden space-y-6">
+        <!-- Create Quiz Box -->
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-white mb-4">Create New Quiz Module</h3>
+          <form id="form-create-quiz" onsubmit="handleCreateQuiz(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Quiz Title</label>
+                <input type="text" id="quiz-input-title" required placeholder="e.g. Advanced SQL Joins" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Category</label>
+                <select id="quiz-input-category" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+                  <option value="Python">Python</option>
+                  <option value="Data Structures">Data Structures</option>
+                  <option value="Web Development">Web Development</option>
+                  <option value="SQL">SQL</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Duration (Minutes)</label>
+                <input type="number" id="quiz-input-duration" min="1" max="180" value="10" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Select Included Questions</label>
+              <div id="quiz-questions-selector" class="max-h-48 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
+                <!-- Selectable Questions Dynamic -->
+              </div>
+            </div>
+
+            <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition text-sm">
+              Save & Publish Quiz
+            </button>
+          </form>
+        </div>
+
+        <!-- List of Existing Quizzes -->
+        <div id="admin-quizzes-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: ALL STUDENT ATTEMPTS -->
+      <div id="admin-subtab-attempts" class="hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-white mb-4">Global Attempt Logs & Analytics</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-900/60 text-slate-400 uppercase text-xs">
+                <tr>
+                  <th class="p-3">Student</th>
+                  <th class="p-3">Quiz</th>
+                  <th class="p-3">Score</th>
+                  <th class="p-3">Time Spent</th>
+                  <th class="p-3">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="admin-attempts-tbody" class="divide-y divide-slate-700/50">
+                <!-- Dynamic Logs -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ADD / EDIT QUESTION ==================== -->
+  <div id="modal-question" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 id="modal-q-title" class="text-lg font-bold text-white">Add Question to Bank</h3>
+        <button onclick="closeQuestionModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <form id="form-question" onsubmit="handleSaveQuestion(event)" class="space-y-4">
+        <input type="hidden" id="q-edit-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Category</label>
+            <select id="q-input-category" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+              <option value="Python">Python</option>
+              <option value="Data Structures">Data Structures</option>
+              <option value="Web Development">Web Development</option>
+              <option value="SQL">SQL</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Type</label>
+            <select id="q-input-type" onchange="toggleQuestionTypeFields()" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+              <option value="MCQ">Multiple Choice (MCQ)</option>
+              <option value="CODE">Coding Challenge</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Difficulty</label>
+            <select id="q-input-difficulty" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Question Description</label>
+          <textarea id="q-input-text" rows="3" required placeholder="State the question clearly..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500"></textarea>
+        </div>
+
+        <!-- Optional Static Code Snippet for MCQ -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Optional Code Context/Snippet</label>
+          <textarea id="q-input-code-snippet" rows="2" placeholder="Optional starter code snippet or code snippet for context..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-emerald-400 outline-none focus:border-brand-500"></textarea>
+        </div>
+
+        <!-- MCQ Options Block -->
+        <div id="mcq-options-block" class="space-y-3">
+          <label class="block text-xs font-semibold text-slate-300 uppercase">Answer Options</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="q-input-opt-a" placeholder="Option A" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <input type="text" id="q-input-opt-b" placeholder="Option B" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <input type="text" id="q-input-opt-c" placeholder="Option C" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <input type="text" id="q-input-opt-d" placeholder="Option D" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Correct Option</label>
+            <select id="q-input-correct-opt" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100">
+              <option value="A">Option A</option>
+              <option value="B">Option B</option>
+              <option value="C">Option C</option>
+              <option value="D">Option D</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Coding Challenge Block -->
+        <div id="code-challenge-block" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Starter Template Code</label>
+            <textarea id="q-input-starter-code" rows="3" placeholder="def solution():\n    pass" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-emerald-400"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Expected Evaluated Output/Keyword</label>
+            <input type="text" id="q-input-expected-output" placeholder="e.g., [1, 2, 3] or Hello World" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">Explanation for Answer Solution</label>
+          <textarea id="q-input-explanation" rows="2" placeholder="Explain why the correct answer is correct..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 outline-none focus:border-brand-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+          <button type="button" onclick="closeQuestionModal()" class="px-4 py-2 bg-slate-700 text-slate-200 text-sm font-medium rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-xl">Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- APP LOGIC & SCRIPTING -->
+  <script>
+    /* ==========================================================================
+       1. INITIAL SEED DATA & LOCALSTORAGE STORE MANAGEMENT
+       ========================================================================== */
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "q1",
+        category: "Python",
+        type: "MCQ",
+        difficulty: "Easy",
+        text: "What will be the output of the following Python snippet?",
+        codeSnippet: "x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))",
+        options: { A: "3", B: "4", C: "Error", D: "Undefined" },
+        correctOption: "B",
+        explanation: "In Python, lists are mutable objects and passed by reference. Assigning 'y = x' creates a reference to the same memory object, so mutating 'y' also modifies 'x'."
+      },
+      {
+        id: "q2",
+        category: "Python",
+        type: "CODE",
+        difficulty: "Medium",
+        text: "Write a Python function named 'reverse_str' that accepts a string 's' and returns the reversed string.",
+        starterCode: "def reverse_str(s):\n    # Write your code here\n    return s[::-1]\n\nprint(reverse_str('BCA'))",
+        expectedOutput: "ACB",
+        options: {},
+        correctOption: "",
+        explanation: "Python string slicing syntax [::-1] efficiently reverses a string."
+      },
+      {
+        id: "q3",
+        category: "Data Structures",
+        type: "MCQ",
+        difficulty: "Medium",
+        text: "Which data structure operates on a Last-In, First-Out (LIFO) basis?",
+        codeSnippet: "",
+        options: { A: "Queue", B: "Stack", C: "Binary Tree", D: "Linked List" },
+        correctOption: "B",
+        explanation: "A Stack is a LIFO data structure where elements are added and removed from the top."
+      },
+      {
+        id: "q4",
+        category: "SQL",
+        type: "MCQ",
+        difficulty: "Easy",
+        text: "Which SQL clause is used to filter records after aggregation with GROUP BY?",
+        codeSnippet: "SELECT dept, COUNT(*) \nFROM employees \nGROUP BY dept \nHAVING COUNT(*) > 5;",
+        options: { A: "WHERE", B: "ORDER BY", C: "HAVING", D: "WHERE GROUP" },
+        correctOption: "C",
+        explanation: "The HAVING clause was added to SQL because the WHERE keyword could not be used with aggregate functions."
+      },
+      {
+        id: "q5",
+        category: "Web Development",
+        type: "MCQ",
+        difficulty: "Easy",
+        text: "What does CSS property 'box-sizing: border-box' enforce?",
+        codeSnippet: "",
+        options: { 
+          A: "Padding and border are included in element total width and height", 
+          B: "Margin is included inside width", 
+          C: "Border is drawn outside element margins", 
+          D: "Disables standard flexbox layout" 
+        },
+        correctOption: "A",
+        explanation: "border-box tells the browser to account for any border and padding in the values specified for an element's width and height."
+      }
+    ];
+
+    const DEFAULT_QUIZZES = [
+      {
+        id: "quiz-py-101",
+        title: "Python Fundamentals & Memory Model",
+        category: "Python",
+        durationMinutes: 10,
+        questionIds: ["q1", "q2"]
+      },
+      {
+        id: "quiz-ds-201",
+        title: "Data Structures & Core Algorithms",
+        category: "Data Structures",
+        durationMinutes: 15,
+        questionIds: ["q3"]
+      },
+      {
+        id: "quiz-sql-301",
+        title: "Relational DB & SQL Queries",
+        category: "SQL",
+        durationMinutes: 12,
+        questionIds: ["q4"]
+      },
+      {
+        id: "quiz-web-401",
+        title: "Frontend CSS & Modern Layouts",
+        category: "Web Development",
+        durationMinutes: 10,
+        questionIds: ["q5"]
+      }
+    ];
+
+    // Initialize LocalStorage
+    function initStorage() {
+      if (!localStorage.getItem('devtest_questions')) {
+        localStorage.setItem('devtest_questions', JSON.stringify(DEFAULT_QUESTIONS));
+      }
+      if (!localStorage.getItem('devtest_quizzes')) {
+        localStorage.setItem('devtest_quizzes', JSON.stringify(DEFAULT_QUIZZES));
+      }
+      if (!localStorage.getItem('devtest_attempts')) {
+        localStorage.setItem('devtest_attempts', JSON.stringify([]));
+      }
+    }
+
+    function getQuestions() { return JSON.parse(localStorage.getItem('devtest_questions') || '[]'); }
+    function saveQuestions(qs) { localStorage.setItem('devtest_questions', JSON.stringify(qs)); }
+
+    function getQuizzes() { return JSON.parse(localStorage.getItem('devtest_quizzes') || '[]'); }
+    function saveQuizzes(qz) { localStorage.setItem('devtest_quizzes', JSON.stringify(qz)); }
+
+    function getAttempts() { return JSON.parse(localStorage.getItem('devtest_attempts') || '[]'); }
+    function saveAttempt(att) {
+      const attempts = getAttempts();
+      attempts.unshift(att);
+      localStorage.setItem('devtest_attempts', JSON.stringify(attempts));
+    }
+
+    function confirmResetData() {
+      if (confirm("Reset portal to factory seed questions and clear history?")) {
+        localStorage.clear();
+        initStorage();
+        alert("Data reset successfully!");
+        location.reload();
+      }
+    }
+
+
+    /* ==========================================================================
+       2. STATE APP VARIABLES & NAVIGATION
+       ========================================================================== */
+
+    let currentRole = 'student'; // 'student' | 'admin'
+    let activeQuizSession = null; // State object when a test is ongoing
+    let timerInterval = null;
+    let codeEditorInstance = null;
+    let scoreChartInstance = null;
+
+    // Initialize application on page load
+    window.onload = function() {
+      initStorage();
+      renderQuizzes();
+      renderStudentHistory();
+      renderAdminViews();
+      setupProctoring();
+    };
+
+    function setRole(role) {
+      currentRole = role;
+      document.getElementById('btn-mode-student').className = role === 'student' 
+        ? "px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-2 bg-brand-600 text-white shadow"
+        : "px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2";
+      
+      document.getElementById('btn-mode-admin').className = role === 'admin' 
+        ? "px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-2 bg-brand-600 text-white shadow"
+        : "px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2";
+
+      if (role === 'admin') {
+        if (activeQuizSession) {
+          if (!confirm("Switching to Admin view will abandon your active test session. Continue?")) return;
+          endQuizSession();
+        }
+        switchTab('admin-dashboard');
+      } else {
+        switchTab('student-dashboard');
+      }
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['student-dashboard', 'quiz-taking', 'scorecard', 'admin-dashboard'];
+      tabs.forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      if (tabName === 'admin-dashboard') {
+        renderAdminViews();
+      } else if (tabName === 'student-dashboard') {
+        renderQuizzes();
+        renderStudentHistory();
+      }
+    }
+
+
+    /* ==========================================================================
+       3. STUDENT DASHBOARD RENDER LOGIC
+       ========================================================================== */
+
+    function renderQuizzes() {
+      const quizzes = getQuizzes();
+      const questions = getQuestions();
+      const selectedCat = document.getElementById('category-filter').value;
+      const container = document.getElementById('quiz-cards-container');
+      container.innerHTML = '';
+
+      const filtered = selectedCat === 'ALL' ? quizzes : quizzes.filter(q => q.category === selectedCat);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400">No assessment modules found for this filter.</div>`;
+        return;
+      }
+
+      filtered.forEach(quiz => {
+        // Calculate total questions available
+        const qCount = quiz.questionIds.filter(id => questions.some(q => q.id === id)).length;
+
+        const card = document.createElement('div');
+        card.className = "bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:border-brand-500/50 transition-all shadow-xl flex flex-col justify-between group";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/30">${quiz.category}</span>
+              <span class="text-xs text-slate-400 font-mono"><i class="fa-regular fa-clock mr-1"></i> ${quiz.durationMinutes} Mins</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-brand-400 transition">${quiz.title}</h3>
+            <p class="text-slate-400 text-xs mt-2">${qCount} Questions included in this evaluation set.</p>
+          </div>
+          
+          <div class="pt-6 mt-6 border-t border-slate-700/60 flex items-center justify-between">
+            <span class="text-xs text-slate-400"><i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i> Proctored</span>
+            <button onclick="startQuiz('${quiz.id}')" class="bg-brand-600 hover:bg-brand-500 text-white font-medium text-xs px-4 py-2 rounded-xl transition shadow flex items-center gap-1.5">
+              Start Test <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderStudentHistory() {
+      const attempts = getAttempts();
+      const tbody = document.getElementById('student-history-tbody');
+      document.getElementById('total-attempts-badge').innerText = `${attempts.length} Attempts`;
+      tbody.innerHTML = '';
+
+      if (attempts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500">No test attempts logged yet.</td></tr>`;
+        return;
+      }
+
+      attempts.forEach(att => {
+        const accuracy = Math.round((att.score / att.total) * 100);
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-700/30 transition";
+        tr.innerHTML = `
+          <td class="p-3 font-semibold text-slate-100">${att.quizTitle}</td>
+          <td class="p-3"><span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">${att.category}</span></td>
+          <td class="p-3 font-bold text-brand-400">${att.score} / ${att.total}</td>
+          <td class="p-3"><span class="text-xs font-semibold ${accuracy >= 60 ? 'text-emerald-400' : 'text-rose-400'}">${accuracy}%</span></td>
+          <td class="p-3 text-xs text-slate-400">${new Date(att.timestamp).toLocaleDateString()}</td>
+          <td class="p-3 text-right">
+            <button onclick='viewAttemptSummary(${JSON.stringify(att)})' class="text-brand-400 hover:text-brand-300 text-xs font-medium">
+              View Analytics
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+
+    /* ==========================================================================
+       4. INTERACTIVE QUIZ ENGINE & TIMERS
+       ========================================================================== */
+
+    function startQuiz(quizId) {
+      const quizzes = getQuizzes();
+      const questions = getQuestions();
+      const quiz = quizzes.find(q => q.id === quizId);
+
+      if (!quiz) return alert("Quiz not found!");
+
+      // Filter valid questions
+      const quizQuestions = quiz.questionIds
+        .map(id => questions.find(q => q.id === id))
+        .filter(Boolean);
+
+      if (quizQuestions.length === 0) {
+        return alert("This quiz has no questions associated with it!");
+      }
+
+      // Initialize Active State
+      activeQuizSession = {
+        quiz: quiz,
+        questions: quizQuestions,
+        currentIndex: 0,
+        userAnswers: {}, // { questionId: answerVal }
+        markedForReview: new Set(),
+        timeRemainingSeconds: quiz.durationMinutes * 60,
+        totalDurationSeconds: quiz.durationMinutes * 60,
+        startTime: Date.now()
+      };
+
+      // Show Proctoring Status
+      document.getElementById('proctor-status').classList.remove('hidden');
+      document.getElementById('proctor-status').classList.add('flex');
+
+      // Update Top Controls UI
+      document.getElementById('quiz-active-title').innerText = quiz.title;
+      document.getElementById('quiz-active-category').innerText = quiz.category;
+
+      switchTab('quiz-taking');
+      renderQuestion();
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (!activeQuizSession) return clearInterval(timerInterval);
+
+        activeQuizSession.timeRemainingSeconds--;
+        updateTimerDisplay();
+
+        if (activeQuizSession.timeRemainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          alert("Time is up! Your answers are being evaluated automatically.");
+          finishQuizEvaluation();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const sec = activeQuizSession.timeRemainingSeconds;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const formatted = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+      document.getElementById('quiz-timer').innerText = formatted;
+    }
+
+    function renderQuestion() {
+      const session = activeQuizSession;
+      const q = session.questions[session.currentIndex];
+      const total = session.questions.length;
+
+      // Update Badges & Progress Bar
+      document.getElementById('question-number-badge').innerText = `Question ${session.currentIndex + 1} of ${total}`;
+      document.getElementById('question-type-badge').innerText = q.type === 'MCQ' ? 'Multiple Choice' : 'Coding Challenge';
+      
+      const progressPercent = ((session.currentIndex + 1) / total) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+      // Question Text
+      document.getElementById('question-text').innerText = q.text;
+
+      // Static Code Block if present
+      const codeBlock = document.getElementById('question-code-block');
+      if (q.codeSnippet && q.codeSnippet.trim() !== '') {
+        codeBlock.classList.remove('hidden');
+        document.getElementById('question-code-content').innerText = q.codeSnippet;
+      } else {
+        codeBlock.classList.add('hidden');
+      }
+
+      // Interactive Area (MCQs vs Code Editor)
+      const interactiveContainer = document.getElementById('question-interactive-container');
+      interactiveContainer.innerHTML = '';
+
+      if (q.type === 'MCQ') {
+        const savedAns = session.userAnswers[q.id] || '';
+
+        Object.keys(q.options).forEach(optKey => {
+          const optVal = q.options[optKey];
+          const isSelected = savedAns === optKey;
+
+          const optionBtn = document.createElement('button');
+          optionBtn.onclick = () => selectMCQAnswer(q.id, optKey);
+          optionBtn.className = `w-full text-left p-4 rounded-xl border transition flex items-center justify-between ${
+            isSelected 
+              ? 'bg-brand-900/40 border-brand-500 text-white font-semibold shadow-lg' 
+              : 'bg-slate-900/60 border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-900'
+          }`;
+
+          optionBtn.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center font-mono text-xs font-bold ${
+                isSelected ? 'bg-brand-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'
+              }">${optKey}</span>
+              <span class="text-sm">${optVal}</span>
+            </div>
+            ${isSelected ? '<i class="fa-solid fa-circle-check text-brand-400"></i>' : ''}
+          `;
+          interactiveContainer.appendChild(optionBtn);
+        });
+
+      } else if (q.type === 'CODE') {
+        // Coding challenge IDE
+        const savedCode = session.userAnswers[q.id] || q.starterCode || '';
+
+        interactiveContainer.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span class="font-mono"><i class="fa-solid fa-code text-brand-400 mr-1"></i> Python Live Editor</span>
+              <button onclick="runCodeChallenge('${q.id}')" class="bg-slate-700 hover:bg-slate-600 text-brand-400 px-3 py-1 rounded font-mono font-bold flex items-center gap-1">
+                <i class="fa-solid fa-play text-xs"></i> Run Code
+              </button>
+            </div>
+            <textarea id="code-editor-textarea">${savedCode}</textarea>
+            <div id="code-output-box" class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono text-slate-300 min-h-[50px]">
+              Output will appear here after execution...
+            </div>
+          </div>
+        `;
+
+        // Initialize CodeMirror instance
+        setTimeout(() => {
+          const textarea = document.getElementById('code-editor-textarea');
+          if (textarea) {
+            codeEditorInstance = CodeMirror.fromTextArea(textarea, {
+              mode: 'python',
+              theme: 'dracula',
+              lineNumbers: true,
+              indentUnit: 4
+            });
+            codeEditorInstance.on('change', (cm) => {
+              session.userAnswers[q.id] = cm.getValue();
+              renderPalette();
+            });
+          }
+        }, 50);
+      }
+
+      // Mark for review button state
+      const isMarked = session.markedForReview.has(q.id);
+      document.getElementById('mark-review-text').innerText = isMarked ? 'Unmark Review' : 'Mark for Review';
+
+      // Prev/Next Buttons
+      document.getElementById('btn-prev-q').disabled = session.currentIndex === 0;
+      
+      const nextBtn = document.getElementById('btn-next-q');
+      if (session.currentIndex === total - 1) {
+        nextBtn.innerHTML = `Finish <i class="fa-solid fa-check ml-1"></i>`;
+      } else {
+        nextBtn.innerHTML = `Next <i class="fa-solid fa-arrow-right ml-1"></i>`;
+      }
+
+      renderPalette();
+    }
+
+    function selectMCQAnswer(questionId, optionKey) {
+      activeQuizSession.userAnswers[questionId] = optionKey;
+      renderQuestion();
+    }
+
+    function runCodeChallenge(questionId) {
+      if (!codeEditorInstance) return;
+      const code = codeEditorInstance.getValue();
+      const q = activeQuizSession.questions.find(item => item.id === questionId);
+      const outputBox = document.getElementById('code-output-box');
+
+      outputBox.innerHTML = `<span class="text-amber-400 font-bold">Evaluating code output...</span>`;
+
+      // Mock JS Evaluation for Python/Simple Code Logic
+      setTimeout(() => {
+        try {
+          activeQuizSession.userAnswers[questionId] = code;
+          if (q.expectedOutput && code.includes(q.expectedOutput)) {
+            outputBox.innerHTML = `<span class="text-emerald-400 font-bold">✔ Code Executed Successfully! Matches expected output criterion.</span>`;
+          } else {
+            outputBox.innerHTML = `<span class="text-slate-300">Program executed with output. Click submit when ready.</span>`;
+          }
+        } catch (err) {
+          outputBox.innerHTML = `<span class="text-rose-400">Execution Error: ${err.message}</span>`;
+        }
+      }, 300);
+    }
+
+    function navigateQuestion(direction) {
+      const session = activeQuizSession;
+      const newIndex = session.currentIndex + direction;
+
+      if (newIndex >= 0 && newIndex < session.questions.length) {
+        session.currentIndex = newIndex;
+        renderQuestion();
+      } else if (newIndex >= session.questions.length) {
+        submitQuizConfirm();
+      }
+    }
+
+    function toggleMarkForReview() {
+      const session = activeQuizSession;
+      const qId = session.questions[session.currentIndex].id;
+
+      if (session.markedForReview.has(qId)) {
+        session.markedForReview.delete(qId);
+      } else {
+        session.markedForReview.add(qId);
+      }
+      renderQuestion();
+    }
+
+    function renderPalette() {
+      const session = activeQuizSession;
+      const grid = document.getElementById('question-palette-grid');
+      grid.innerHTML = '';
+
+      let answeredCount = 0;
+      let reviewCount = session.markedForReview.size;
+
+      session.questions.forEach((q, idx) => {
+        const isAnswered = Boolean(session.userAnswers[q.id]);
+        if (isAnswered) answeredCount++;
+
+        const isMarked = session.markedForReview.has(q.id);
+        const isCurrent = idx === session.currentIndex;
+
+        let btnClass = "bg-slate-700 text-slate-300";
+        if (isAnswered) btnClass = "bg-emerald-600 text-white font-bold";
+        if (isMarked) btnClass = "bg-amber-500 text-white font-bold";
+
+        const btn = document.createElement('button');
+        btn.onclick = () => {
+          session.currentIndex = idx;
+          renderQuestion();
+        };
+        btn.className = `w-9 h-9 rounded-xl flex items-center justify-center text-xs transition border ${btnClass} ${
+          isCurrent ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-slate-800' : 'border-transparent'
+        }`;
+        btn.innerText = idx + 1;
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('count-answered').innerText = answeredCount;
+      document.getElementById('count-review').innerText = reviewCount;
+      document.getElementById('count-unanswered').innerText = session.questions.length - answeredCount;
+    }
+
+    function submitQuizConfirm() {
+      if (confirm("Are you sure you want to submit your test for final evaluation?")) {
+        finishQuizEvaluation();
+      }
+    }
+
+    function finishQuizEvaluation() {
+      clearInterval(timerInterval);
+      const session = activeQuizSession;
+      
+      // Calculate Time Spent
+      const timeSpentSeconds = session.totalDurationSeconds - session.timeRemainingSeconds;
+
+      // Score Calculation
+      let score = 0;
+      const totalQuestions = session.questions.length;
+
+      session.questions.forEach(q => {
+        const userAns = session.userAnswers[q.id];
+        if (q.type === 'MCQ') {
+          if (userAns && userAns === q.correctOption) {
+            score++;
+          }
+        } else if (q.type === 'CODE') {
+          if (userAns && q.expectedOutput && userAns.includes(q.expectedOutput)) {
+            score++;
+          }
+        }
+      });
+
+      // Construct Attempt Record
+      const attemptRecord = {
+        id: "att-" + Date.now(),
+        quizId: session.quiz.id,
+        quizTitle: session.quiz.title,
+        category: session.quiz.category,
+        score: score,
+        total: totalQuestions,
+        timeSpentSeconds: timeSpentSeconds,
+        timestamp: new Date().toISOString(),
+        userAnswers: session.userAnswers,
+        questions: session.questions
+      };
+
+      saveAttempt(attemptRecord);
+      endQuizSession();
+
+      // Display Scorecard View
+      displayScorecard(attemptRecord);
+    }
+
+    function endQuizSession() {
+      activeQuizSession = null;
+      document.getElementById('proctor-status').classList.add('hidden');
+      document.getElementById('proctor-status').classList.remove('flex');
+    }
+
+
+    /* ==========================================================================
+       5. SCORECARD & ANALYTICS DISPLAY
+       ========================================================================== */
+
+    function displayScorecard(attempt) {
+      switchTab('scorecard');
+
+      const accuracy = Math.round((attempt.score / attempt.total) * 100);
+      const isPassed = accuracy >= 50;
+
+      // Top Banner Data
+      document.getElementById('res-score-val').innerText = `${attempt.score} / ${attempt.total}`;
+      document.getElementById('res-accuracy-val').innerText = `${accuracy}%`;
+
+      const m = Math.floor(attempt.timeSpentSeconds / 60);
+      const s = attempt.timeSpentSeconds % 60;
+      document.getElementById('res-time-val').innerText = `${m}m ${s}s`;
+
+      const statusElem = document.getElementById('res-status-val');
+      statusElem.innerText = isPassed ? "Passed" : "Needs Review";
+      statusElem.className = `text-2xl sm:text-3xl font-black mt-1 ${isPassed ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      // Detailed Explanation Accordion List
+      const explList = document.getElementById('results-explanation-list');
+      explList.innerHTML = '';
+
+      attempt.questions.forEach((q, idx) => {
+        const userAns = attempt.userAnswers[q.id] || 'Not Answered';
+        let isCorrect = false;
+
+        if (q.type === 'MCQ') isCorrect = userAns === q.correctOption;
+        else if (q.type === 'CODE') isCorrect = q.expectedOutput && userAns.includes(q.expectedOutput);
+
+        const item = document.createElement('div');
+        item.className = `bg-slate-900 border rounded-xl p-4 space-y-2 ${isCorrect ? 'border-emerald-500/40' : 'border-rose-500/40'}`;
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider ${isCorrect ? 'text-emerald-400' : 'text-rose-400'}">
+              <i class="fa-solid ${isCorrect ? 'fa-check-circle' : 'fa-xmark-circle'} mr-1"></i> Q${idx + 1}: ${isCorrect ? 'Correct' : 'Incorrect'}
+            </span>
+            <span class="text-xs text-slate-400 font-mono">${q.category}</span>
+          </div>
+          <p class="text-sm font-semibold text-slate-100">${q.text}</p>
+          
+          <div class="text-xs space-y-1 bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono">
+            <div><span class="text-slate-400">Your Answer:</span> <span class="${isCorrect ? 'text-emerald-400' : 'text-rose-400'} font-bold">${userAns}</span></div>
+            ${q.type === 'MCQ' ? `<div><span class="text-slate-400">Correct Option:</span> <span class="text-emerald-400 font-bold">${q.correctOption}</span></div>` : ''}
+          </div>
+
+          <div class="text-xs text-slate-300 bg-slate-800/60 p-2.5 rounded border border-slate-700/50">
+            <span class="font-bold text-brand-400">Explanation:</span> ${q.explanation || 'No additional details provided.'}
+          </div>
+        `;
+        explList.appendChild(item);
+      });
+
+      // Render Chart.js Donut
+      renderScoreChart(attempt.score, attempt.total - attempt.score);
+    }
+
+    function viewAttemptSummary(att) {
+      displayScorecard(att);
+    }
+
+    function renderScoreChart(correct, incorrect) {
+      const ctx = document.getElementById('score-chart').getContext('2d');
+      if (scoreChartInstance) scoreChartInstance.destroy();
+
+      scoreChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Correct', 'Incorrect/Unanswered'],
+          datasets: [{
+            data: [correct, incorrect],
+            backgroundColor: ['#22c55e', '#f43f5e'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1' }, position: 'bottom' }
+          }
+        }
+      });
+    }
+
+
+    /* ==========================================================================
+       6. ADMIN PORTAL CRUD & MANAGEMENT
+       ========================================================================== */
+
+    function renderAdminViews() {
+      renderAdminQuestions();
+      renderAdminQuizzes();
+      renderAdminAttempts();
+    }
+
+    function switchAdminSubtab(subtab) {
+      ['questions', 'quizzes', 'attempts'].forEach(s => {
+        document.getElementById(`admin-subtab-${s}`).classList.add('hidden');
+        document.getElementById(`subtab-btn-${s}`).className = "pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200";
+      });
+
+      document.getElementById(`admin-subtab-${subtab}`).classList.remove('hidden');
+      document.getElementById(`subtab-btn-${subtab}`).className = "pb-3 border-b-2 border-brand-500 text-brand-400 font-semibold";
+    }
+
+    function renderAdminQuestions() {
+      const questions = getQuestions();
+      document.getElementById('admin-q-count').innerText = questions.length;
+      const list = document.getElementById('admin-questions-list');
+      list.innerHTML = '';
+
+      questions.forEach(q => {
+        const div = document.createElement('div');
+        div.className = "bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4";
+        div.innerHTML = `
+          <div class="space-y-1 max-w-2xl">
+            <div class="flex items-center gap-2">
+              <span class="text-xs px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">${q.category}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">${q.type}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">${q.difficulty}</span>
+            </div>
+            <p class="text-sm font-semibold text-white">${q.text}</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="editQuestion('${q.id}')" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs">Edit</button>
+            <button onclick="deleteQuestion('${q.id}')" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white rounded-lg text-xs transition">Delete</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function openCreateQuestionModal() {
+      document.getElementById('form-question').reset();
+      document.getElementById('q-edit-id').value = '';
+      document.getElementById('modal-q-title').innerText = "Add New Question";
+      toggleQuestionTypeFields();
+      document.getElementById('modal-question').classList.remove('hidden');
+    }
+
+    function closeQuestionModal() {
+      document.getElementById('modal-question').classList.add('hidden');
+    }
+
+    function toggleQuestionTypeFields() {
+      const type = document.getElementById('q-input-type').value;
+      if (type === 'MCQ') {
+        document.getElementById('mcq-options-block').classList.remove('hidden');
+        document.getElementById('code-challenge-block').classList.add('hidden');
+      } else {
+        document.getElementById('mcq-options-block').classList.add('hidden');
+        document.getElementById('code-challenge-block').classList.remove('hidden');
+      }
+    }
+
+    function handleSaveQuestion(e) {
+      e.preventDefault();
+      const questions = getQuestions();
+      const editId = document.getElementById('q-edit-id').value;
+
+      const qObj = {
+        id: editId || ("q-" + Date.now()),
+        category: document.getElementById('q-input-category').value,
+        type: document.getElementById('q-input-type').value,
+        difficulty: document.getElementById('q-input-difficulty').value,
+        text: document.getElementById('q-input-text').value,
+        codeSnippet: document.getElementById('q-input-code-snippet').value,
+        explanation: document.getElementById('q-input-explanation').value,
+        options: {
+          A: document.getElementById('q-input-opt-a').value,
+          B: document.getElementById('q-input-opt-b').value,
+          C: document.getElementById('q-input-opt-c').value,
+          D: document.getElementById('q-input-opt-d').value,
+        },
+        correctOption: document.getElementById('q-input-correct-opt').value,
+        starterCode: document.getElementById('q-input-starter-code').value,
+        expectedOutput: document.getElementById('q-input-expected-output').value
+      };
+
+      if (editId) {
+        const idx = questions.findIndex(q => q.id === editId);
+        if (idx !== -1) questions[idx] = qObj;
+      } else {
+        questions.unshift(qObj);
+      }
+
+      saveQuestions(questions);
+      closeQuestionModal();
+      renderAdminQuestions();
+    }
+
+    function editQuestion(qId) {
+      const q = getQuestions().find(item => item.id === qId);
+      if (!q) return;
+
+      document.getElementById('q-edit-id').value = q.id;
+      document.getElementById('q-input-category').value = q.category;
+      document.getElementById('q-input-type').value = q.type;
+      document.getElementById('q-input-difficulty').value = q.difficulty;
+      document.getElementById('q-input-text').value = q.text;
+      document.getElementById('q-input-code-snippet').value = q.codeSnippet || '';
+      document.getElementById('q-input-explanation').value = q.explanation || '';
+
+      if (q.type === 'MCQ') {
+        document.getElementById('q-input-opt-a').value = q.options.A || '';
+        document.getElementById('q-input-opt-b').value = q.options.B || '';
+        document.getElementById('q-input-opt-c').value = q.options.C || '';
+        document.getElementById('q-input-opt-d').value = q.options.D || '';
+        document.getElementById('q-input-correct-opt').value = q.correctOption || 'A';
+      } else {
+        document.getElementById('q-input-starter-code').value = q.starterCode || '';
+        document.getElementById('q-input-expected-output').value = q.expectedOutput || '';
+      }
+
+      document.getElementById('modal-q-title').innerText = "Edit Question";
+      toggleQuestionTypeFields();
+      document.getElementById('modal-question').classList.remove('hidden');
+    }
+
+    function deleteQuestion(qId) {
+      if (confirm("Delete this question permanently from storage?")) {
+        const questions = getQuestions().filter(q => q.id !== qId);
+        saveQuestions(questions);
+        renderAdminQuestions();
+      }
+    }
+
+    function renderAdminQuizzes() {
+      const quizzes = getQuizzes();
+      const questions = getQuestions();
+      document.getElementById('admin-quiz-count').innerText = quizzes.length;
+
+      // Populate Question Selector Checklist for Quiz Creation
+      const selector = document.getElementById('quiz-questions-selector');
+      selector.innerHTML = '';
+
+      questions.forEach(q => {
+        const label = document.createElement('label');
+        label.className = "flex items-center gap-2 text-xs text-slate-300 hover:text-white cursor-pointer";
+        label.innerHTML = `
+          <input type="checkbox" value="${q.id}" class="quiz-q-checkbox rounded bg-slate-800 border-slate-700 text-brand-500">
+          <span>[${q.category}] ${q.text.substring(0, 60)}...</span>
+        `;
+        selector.appendChild(label);
+      });
+
+      // Render Admin Quiz Cards
+      const container = document.getElementById('admin-quizzes-list');
+      container.innerHTML = '';
+
+      quizzes.forEach(quiz => {
+        const card = document.createElement('div');
+        card.className = "bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center justify-between";
+        card.innerHTML = `
+          <div>
+            <span class="text-xs px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 font-semibold">${quiz.category}</span>
+            <h4 class="font-bold text-white mt-1">${quiz.title}</h4>
+            <p class="text-xs text-slate-400">${quiz.questionIds.length} questions • ${quiz.durationMinutes} mins</p>
+          </div>
+          <button onclick="deleteQuiz('${quiz.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Delete</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function handleCreateQuiz(e) {
+      e.preventDefault();
+      const quizzes = getQuizzes();
+      const checkboxes = document.querySelectorAll('.quiz-q-checkbox:checked');
+      const selectedQIds = Array.from(checkboxes).map(cb => cb.value);
+
+      if (selectedQIds.length === 0) return alert("Select at least one question for the quiz!");
+
+      const newQuiz = {
+        id: "quiz-" + Date.now(),
+        title: document.getElementById('quiz-input-title').value,
+        category: document.getElementById('quiz-input-category').value,
+        durationMinutes: parseInt(document.getElementById('quiz-input-duration').value),
+        questionIds: selectedQIds
+      };
+
+      quizzes.unshift(newQuiz);
+      saveQuizzes(quizzes);
+      document.getElementById('form-create-quiz').reset();
+      renderAdminQuizzes();
+      alert("New quiz created and published successfully!");
+    }
+
+    function deleteQuiz(quizId) {
+      if (confirm("Delete this quiz module?")) {
+        const quizzes = getQuizzes().filter(q => q.id !== quizId);
+        saveQuizzes(quizzes);
+        renderAdminQuizzes();
+      }
+    }
+
+    function renderAdminAttempts() {
+      const attempts = getAttempts();
+      const tbody = document.getElementById('admin-attempts-tbody');
+      tbody.innerHTML = '';
+
+      if (attempts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">No attempts logged in system.</td></tr>`;
+        return;
+      }
+
+      attempts.forEach(att => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-700/30 transition";
+        tr.innerHTML = `
+          <td class="p-3 font-semibold text-slate-100">BCA Student</td>
+          <td class="p-3">${att.quizTitle}</td>
+          <td class="p-3 font-bold text-brand-400">${att.score} / ${att.total}</td>
+          <td class="p-3 text-xs text-amber-400">${Math.floor(att.timeSpentSeconds / 60)}m ${att.timeSpentSeconds % 60}s</td>
+          <td class="p-3 text-xs text-slate-400">${new Date(att.timestamp).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+
+    /* ==========================================================================
+       7. TAB SWITCHING PROCTORING SIMULATION
+       ========================================================================== */
+
+    function setupProctoring() {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && activeQuizSession) {
+          alert("⚠️ PROCTORING ALERT: Tab switching detected! Please keep your window focused during live evaluation.");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
